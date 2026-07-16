@@ -1,0 +1,9 @@
+{
+  "@timestamp": "2026-06-06T12:00:00.000Z",
+  "host.name": "debian-host-1",
+  "event.module": "auditd",
+  "audit_type": "PATH",
+  "audit_time": "1749211200.000",
+  "audit_serial": "1004",
+  "audit_fields": "item=0 name=\"/etc/shadow\" inode=132344 dev=08:01 mode=0100640 ouid=0 ogid=42 rdev=00:00 nametype=NORMAL key=\"shadow_access\""
+}

@@ -1,0 +1,9 @@
+{
+  "@timestamp": "2026-06-06T12:00:00.000Z",
+  "host.name": "debian-host-1",
+  "event.module": "syslog",
+  "syslog_host": "debian-host-1",
+  "syslog_process": "sshd",
+  "syslog_pid": "5680",
+  "syslog_message": "Accepted password for student from 192.168.56.1 port 54321 ssh2"
+}

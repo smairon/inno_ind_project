@@ -1,0 +1,12 @@
+{
+  "@timestamp": "2026-06-06T12:00:00.000Z",
+  "host.name": "debian-host-1",
+  "event.module": "journald",
+  "COMM": "sudo",
+  "PID": "5690",
+  "UID": "0",
+  "PRIORITY": "5",
+  "SYSLOG_IDENTIFIER": "sudo",
+  "SYSTEMD_UNIT": "sudo.service",
+  "MESSAGE": "student : TTY=pts/0 ; PWD=/home/student ; USER=root ; COMMAND=cat /etc/shadow"
+}
