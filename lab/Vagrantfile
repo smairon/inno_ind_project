@@ -1,0 +1,103 @@
+# =============================================================================
+# Vagrantfile - стенд MVP «Linux Incident Timeline»
+#
+# Создаёт одну Debian 12 виртуальную машину:
+#   debian-host-1 (192.168.56.11) - источник событий
+#
+# Использование:
+#   vagrant up              # создать и запустить VM
+#   vagrant ssh             # войти в VM
+#   vagrant halt            # остановить VM
+#   vagrant destroy -f      # удалить VM полностью
+#   vagrant provision       # перезапустить provisioning
+#
+# Перед vagrant up убедитесь, что Docker Compose запущен:
+#   cd lab && docker compose up -d
+# =============================================================================
+
+Vagrant.configure("2") do |config|
+
+  # ---------------------------------------------------------------------------
+  # Глобальные настройки
+  # ---------------------------------------------------------------------------
+
+  # Отключить автоматическое обновление VirtualBox Guest Additions -
+  # это ускоряет первый запуск и избегает зависимостей от версии ядра
+  config.vbguest.auto_update = false if Vagrant.has_plugin?("vagrant-vbguest")
+
+  # Не проверять обновления базового box — стенд должен быть воспроизводимым
+  config.vm.box_check_update = false
+
+  # ---------------------------------------------------------------------------
+  # VM: debian-host-1 — источник событий (лог-генератор и «жертва» атак)
+  # ---------------------------------------------------------------------------
+  config.vm.define "debian-host-1" do |host|
+
+    # Базовый образ — официальный Debian 12 (Bookworm)
+    host.vm.box      = "generic/debian12"
+    host.vm.hostname = "debian-host-1"
+
+    # Статический IP в изолированной Host-Only сети
+    # 192.168.56.1 — это автоматически хост-машина (где запущен Docker)
+    # 192.168.56.11 — эта VM
+    host.vm.network "private_network", ip: "192.168.56.11"
+
+    # ---------------------------------------------------------------------------
+    # Настройки VirtualBox
+    # ---------------------------------------------------------------------------
+    host.vm.provider "virtualbox" do |vb|
+      vb.name   = "mvp-debian-host-1"
+      vb.memory = 2048   # 2 GB достаточно для auditd + Fluent Bit
+      vb.cpus   = 2
+
+      # Отключить audio и USB — не нужны для стенда, ускоряют старт
+      vb.customize ["modifyvm", :id, "--audio", "none"]
+      vb.customize ["modifyvm", :id, "--usb", "off"]
+    end
+
+    # ---------------------------------------------------------------------------
+    # Передача конфигурационных файлов в VM перед provisioning
+    # Файлы сначала копируются в /tmp, затем provision-скрипт раскладывает их
+    # ---------------------------------------------------------------------------
+
+    # Fluent Bit конфиг (лабораторная версия — указывает на 192.168.56.1)
+    host.vm.provision "file",
+      source:      "configs/fluent-bit.conf",
+      destination: "/tmp/fluent-bit.conf"
+
+    # Кастомные парсеры Fluent Bit (auditd, syslog, sshd)
+    host.vm.provision "file",
+      source:      "configs/parsers_custom.conf",
+      destination: "/tmp/parsers_custom.conf"
+
+    # Правила auditd для MVP
+    host.vm.provision "file",
+      source:      "configs/auditd-mvp.rules",
+      destination: "/tmp/auditd-mvp.rules"
+
+    # ---------------------------------------------------------------------------
+    # Основной provisioning-скрипт
+    # ---------------------------------------------------------------------------
+    host.vm.provision "shell",
+      path:       "provision/debian-host.sh",
+      privileged: true   # скрипт требует root для установки пакетов
+
+    # ---------------------------------------------------------------------------
+    # Вывод сообщения после успешного запуска
+    # ---------------------------------------------------------------------------
+    host.vm.post_up_message = <<~MSG
+      ╔══════════════════════════════════════════════════════════╗
+      ║  debian-host-1 готов                                     ║
+      ║                                                          ║
+      ║  IP VM:          192.168.56.11                           ║
+      ║  SSH:            vagrant ssh                             ║
+      ║  Тестовый юзер:  student / student123                    ║
+      ║                                                          ║
+      ║  Fluent Bit → нормализатор: 192.168.56.1:8080/ingest     ║
+      ║  OpenSearch Dashboards: http://localhost:5601            ║
+      ╚══════════════════════════════════════════════════════════╝
+    MSG
+
+  end
+
+end
