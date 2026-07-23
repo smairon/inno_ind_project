@@ -1,0 +1,9 @@
+{
+  "@timestamp": "2026-06-06T12:00:00.000Z",
+  "host.name": "debian-host-1",
+  "event.module": "syslog",
+  "syslog_host": "debian-host-1",
+  "syslog_process": "useradd",
+  "syslog_pid": "5800",
+  "syslog_message": "new user: name=analyst, UID=1002, GID=1002, home=/home/analyst, shell=/bin/bash"
+}

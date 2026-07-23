@@ -1,0 +1,12 @@
+{
+  "@timestamp": "2026-06-06T12:00:00.000Z",
+  "host.name": "debian-host-1",
+  "event.module": "journald",
+  "COMM": "sshd",
+  "PID": "5680",
+  "UID": "0",
+  "PRIORITY": "6",
+  "SYSLOG_IDENTIFIER": "sshd",
+  "SYSTEMD_UNIT": "ssh.service",
+  "MESSAGE": "Accepted password for student from 192.168.56.1 port 54321 ssh2"
+}

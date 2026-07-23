@@ -1,0 +1,9 @@
+{
+  "@timestamp": "2026-06-06T12:00:00.000Z",
+  "host.name": "debian-host-1",
+  "event.module": "auditd",
+  "audit_type": "ADD_USER",
+  "audit_time": "1749211200.000",
+  "audit_serial": "1005",
+  "audit_fields": "pid=5800 uid=0 auid=1000 msg='op=add-user acct=\"newstudent\" exe=\"/usr/sbin/useradd\" hostname=? addr=? terminal=pts/0 res=success'"
+}

@@ -1,0 +1,9 @@
+{
+  "@timestamp": "2026-07-15T12:00:00.000Z",
+  "host.name": "debian-host-1",
+  "event.module": "auditd",
+  "audit_type": "SYSCALL",
+  "audit_time": "1752580800.000",
+  "audit_serial": "2001",
+  "audit_fields": "arch=c000003e syscall=59 success=yes exit=0 ppid=1200 pid=6001 auid=1000 uid=1000 gid=1000 euid=0 tty=pts0 ses=5 comm=\"sudo\" exe=\"/usr/bin/sudo\" key=\"privilege_escalation\"\u001dAUID=\"student\" UID=\"root\" GID=\"root\""
+}
