@@ -1,0 +1,83 @@
+{
+  "index_patterns": ["security-events-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "index.refresh_interval": "5s",
+      "index.max_result_window": 10000
+    },
+    "mappings": {
+      "dynamic": "false",
+      "_source": { "enabled": true },
+      "properties": {
+        "@timestamp": {
+          "type": "date",
+          "format": "strict_date_optional_time||epoch_millis"
+        },
+        "host": {
+          "properties": {
+            "name": { "type": "keyword" }
+          }
+        },
+        "event": {
+          "properties": {
+            "module":   { "type": "keyword" },
+            "category": { "type": "keyword" },
+            "action":   { "type": "keyword" },
+            "outcome":  { "type": "keyword" }
+          }
+        },
+        "user": {
+          "properties": {
+            "name": { "type": "keyword" }
+          }
+        },
+        "process": {
+          "properties": {
+            "name": { "type": "keyword" },
+            "pid":  { "type": "integer" },
+            "parent": {
+              "properties": {
+                "name": { "type": "keyword" },
+                "pid":  { "type": "integer" }
+              }
+            }
+          }
+        },
+        "file": {
+          "properties": {
+            "path": { "type": "keyword" }
+          }
+        },
+        "network": {
+          "properties": {
+            "src_ip":   { "type": "ip" },
+            "src_port": { "type": "integer" }
+          }
+        },
+        "rule": {
+          "properties": {
+            "name": { "type": "keyword" }
+          }
+        },
+        "risk": {
+          "properties": {
+            "flag": { "type": "boolean" }
+          }
+        },
+        "raw": {
+          "properties": {
+            "message": {
+              "type": "text",
+              "analyzer": "standard",
+              "fields": {
+                "keyword": { "type": "keyword", "ignore_above": 1024 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

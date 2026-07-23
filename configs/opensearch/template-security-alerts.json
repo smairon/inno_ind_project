@@ -1,0 +1,57 @@
+{
+  "index_patterns": ["security-alerts-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "index.refresh_interval": "5s"
+    },
+    "mappings": {
+      "dynamic": "false",
+      "_source": { "enabled": true },
+      "properties": {
+        "@timestamp": {
+          "type": "date",
+          "format": "strict_date_optional_time||epoch_millis"
+        },
+        "host": {
+          "properties": {
+            "name": { "type": "keyword" }
+          }
+        },
+        "user": {
+          "properties": {
+            "name": { "type": "keyword" }
+          }
+        },
+        "network": {
+          "properties": {
+            "src_ip": { "type": "ip" }
+          }
+        },
+        "event": {
+          "properties": {
+            "kind":     { "type": "keyword" },
+            "category": { "type": "keyword" }
+          }
+        },
+        "alert": {
+          "properties": {
+            "id":          { "type": "keyword" },
+            "rule_name":   { "type": "keyword" },
+            "scenario":    { "type": "keyword" },
+            "event_count": { "type": "integer" },
+            "risk_score":  { "type": "integer" },
+            "event_ids":   { "type": "keyword" },
+            "description": {
+              "type": "text",
+              "fields": {
+                "keyword": { "type": "keyword", "ignore_above": 1024 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
