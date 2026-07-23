@@ -1,0 +1,152 @@
+# =============================================================================
+# Docker Compose - центральный сервер стенда
+#
+# Запускает три контейнера:
+#   - opensearch    : база данных (порт 9200)
+#   - dashboards    : веб-интерфейс визуализации (порт 5601)
+#   - normalizer    : приём и нормализация событий от Fluent Bit (порт 8080)
+#
+# Для локального стенда безопасность отключена намеренно,
+# это упрощает настройку, для учебной среды нет необходимости во внешнем доступе.
+#
+# Использование:
+#   docker compose up -d        # запуск в фоне
+#   docker compose down         # остановка
+#   docker compose logs -f      # просмотр логов
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # OpenSearch - single-node кластер
+  # Хранит нормализованные события, алерты и таймлайны
+  # ---------------------------------------------------------------------------
+  opensearch:
+    image: opensearchproject/opensearch:2.13.0
+    container_name: mvp-opensearch
+    restart: unless-stopped
+
+    environment:
+      # Имена кластера и узла нужны для идентификации в логах
+      - cluster.name=mvp-cluster
+      - node.name=mvp-node
+      # Single-node режим отключает требование кворума
+      - discovery.type=single-node
+      # Запрет выгрузки JVM из памяти - критично для стабильной работы
+      - bootstrap.memory_lock=true
+      # Heap 1 GB достаточно для MVP; для продакшна нужно ~50% RAM
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+      # Отключить плагин безопасности
+      - DISABLE_SECURITY_PLUGIN=true
+
+    ulimits:
+      # memlock нужен для bootstrap.memory_lock
+      memlock:
+        soft: -1
+        hard: -1
+      # nofile - стандартное требование для Elasticsearch-совместимых систем
+      nofile:
+        soft: 65536
+        hard: 65536
+
+    volumes:
+      # Данные индексов хранятся в именованном томе, а не в bind-mount,
+      # чтобы не возникало проблем с правами доступа на хост-системе
+      - opensearch-data:/usr/share/opensearch/data
+
+    ports:
+      # 9200 - HTTP API (Fluent Bit, Python-код, curl)
+      - "9200:9200"
+      # 9300 - внутренний transport (не нужен снаружи, но полезен для отладки)
+      - "9300:9300"
+
+    networks:
+      - mvp-net
+
+    healthcheck:
+      # Проверка здоровья кластера: GREEN или YELLOW
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  # ---------------------------------------------------------------------------
+  # OpenSearch Dashboards - веб-интерфейс
+  # Открывать в браузере: http://localhost:5601
+  # ---------------------------------------------------------------------------
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:2.13.0
+    container_name: mvp-dashboards
+    restart: unless-stopped
+
+    environment:
+      # Указываем адрес OpenSearch внутри Docker-сети (по имени сервиса)
+      - OPENSEARCH_HOSTS=["http://opensearch:9200"]
+      # Отключить UI безопасности (логин/пароль) — соответствует DISABLE_SECURITY_PLUGIN
+      - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
+
+    ports:
+      - "5601:5601"
+
+    networks:
+      - mvp-net
+
+    depends_on:
+      opensearch:
+        # Ждать, пока OpenSearch станет healthy, прежде чем запускать Dashboards
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Normalizer - HTTP-приёмник событий от Fluent Bit
+  # Разбирает сырые записи парсерами и пишет их в security-events-*
+  # ---------------------------------------------------------------------------
+  normalizer:
+    build:
+      # Контекст сборки - корень inno_ind_project, потому что Dockerfile
+      # копирует src/ и scripts/, лежащие на уровень выше этого compose-файла.
+      context: ..
+      dockerfile: Dockerfile
+    container_name: mvp-normalizer
+    restart: unless-stopped
+
+    environment:
+      # Внутри compose-сети OpenSearch доступен по имени сервиса, а не по IP.
+      - OPENSEARCH_HOST=opensearch
+      - OPENSEARCH_PORT=9200
+      - LISTEN_HOST=0.0.0.0
+      - LISTEN_PORT=8080
+      - LOG_LEVEL=INFO
+
+    ports:
+      # 8080 наружу: Fluent Bit с debian-хоста шлёт сюда POST /ingest
+      - "8080:8080"
+
+    networks:
+      - mvp-net
+
+    depends_on:
+      opensearch:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8080/health')\""]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+# -----------------------------------------------------------------------------
+# Именованный том для данных OpenSearch
+# Данные сохраняются между перезапусками контейнеров
+# -----------------------------------------------------------------------------
+volumes:
+  opensearch-data:
+    driver: local
+
+# -----------------------------------------------------------------------------
+# Изолированная сеть для контейнеров стенда
+# -----------------------------------------------------------------------------
+networks:
+  mvp-net:
+    driver: bridge
